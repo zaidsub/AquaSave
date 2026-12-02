@@ -1,0 +1,17 @@
+[project]
+name = "aquasave"
+version = "0.1.0"
+description = "AquaSave: sensor-based irrigation decisions and leak alerts for small farms"
+readme = "README.md"
+authors = [
+    { name = "Zaid AbdelQader", email = "zai20210495@std.psut.edu.jo" }
+]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+aquasave = "aquasave.main:main"
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"

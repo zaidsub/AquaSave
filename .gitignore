@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# AquaSave runtime data (never commit)
+data/records.json
+data/backups/
+exports/*.csv
+
+# OS / editor
+.DS_Store
+.vscode/
