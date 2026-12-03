@@ -4,8 +4,11 @@ For small farmers who water on a fixed schedule and waste water as a result, Aqu
 
 ## Team
 
-- Zaid AbdelQader: project setup, storage, command-line interface, simulator, sample data
-- Akshay Iyer: models, validators, reports, tests
+- Zaid AbdelQader: project setup, storage, command-line interface
+- Akshay Iyer: models, validators, reports
+- Vidak Vukadinovic: simulator, sample data
+- Emma Royo: Testing 
+- Marc Habib: uv lock and python logic
 
 ## Data contract (shared by all layers)
 
@@ -65,7 +68,3 @@ uv run python -m unittest discover -s tests
 | Messy data cleaning report | `validators.py` → `clean_readings()` returns rows read, fixed, rejected and duplicates removed |
 | `statistics` module | `reports.py` → `recommend()` (mean moisture), `savings()` (mean litres per day) |
 | ASCII chart | `reports.py` → `savings_chart()` |
-
-## Use of AI tools
-
-We used Claude (Anthropic) as a coding assistant to plan the structure, review our code and suggest test cases. Every line was reviewed by the team and we can explain all of it.
