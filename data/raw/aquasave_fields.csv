@@ -1,0 +1,5 @@
+field_id,crop,area_m2,min_moisture,max_moisture
+F-01,Tomato,500,25,40
+F-02,Olive,1200,15,30
+F-03,Lettuce,300,30,45
+F-04,Maize,800,22,38
