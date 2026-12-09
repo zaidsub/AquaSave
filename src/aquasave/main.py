@@ -7,7 +7,7 @@ layer (models, reports, simulator, storage), save, and print the result.
 import argparse
 import sys
 
-from aquasave import reports, simulator, storage, validators
+from aquasave import reports, simulator, storage, validators, weather
 from aquasave.models import Field, Sensor
 
 SENSOR_KINDS = ["soil", "flow", "weather"]
@@ -64,6 +64,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("recommend", help="water or skip, for each field")
     sub.add_parser("alerts", help="leaks, stuck sensors and dry fields")
     sub.add_parser("savings", help="liters saved against a fixed watering schedule")
+
+    live = sub.add_parser("weather", help="live rain from the Open-Meteo API (needs internet)")
+    live.add_argument("--lat", type=float, default=weather.DEFAULT_LAT, help="farm latitude (default Madrid)")
+    live.add_argument("--lon", type=float, default=weather.DEFAULT_LON, help="farm longitude (default Madrid)")
+    live.add_argument("--save", action="store_true", help="store the last 24 h of rain as weather-station readings")
 
     # --- Files --------------------------------------------------------
     export = sub.add_parser("export", help="export readings or a report to CSV")
@@ -186,6 +191,22 @@ def cmd_report(data: dict, args: argparse.Namespace) -> None:
     """Print recommend, alerts or savings (the report is chosen by the command name)."""
     print_table(REPORTS[args.command](data))
 
+def cmd_weather(data: dict, args: argparse.Namespace) -> None:
+    """Show live rain from the API and, with --save, store it as weather-station readings."""
+    hourly = weather.fetch_hourly_rain(args.lat, args.lon)
+    print_table([weather.rain_summary(hourly)])
+    if not args.save:
+        return
+    stations = [s["sensor_id"] for s in data["sensors"] if s["kind"] == "weather"]
+    if not stations:
+        raise ValueError("add a weather station first: aquasave add-sensor WS-001 --kind weather --field ALL")
+    existing = {(r["sensor_id"], r["timestamp"]) for r in data["readings"]}
+    new_readings = [r for r in weather.to_readings(hourly, stations[0])
+                    if (r["sensor_id"], r["timestamp"]) not in existing]
+    data["readings"].extend(new_readings)
+    storage.save(data)
+    print(f"Saved {len(new_readings)} live rain readings for {stations[0]}.")    
+
 
 def cmd_export(data: dict, args: argparse.Namespace) -> None:
     """Export the readings or a report to a CSV file."""
@@ -211,6 +232,7 @@ COMMANDS = {
     "savings": cmd_report,
     "export": cmd_export,
     "backup": cmd_backup,
+    "weather": cmd_weather,
 }
 
 
@@ -220,7 +242,7 @@ def main() -> None:
     data = storage.load()
     try:
         COMMANDS[args.command](data, args)
-    except (ValueError, KeyError, FileNotFoundError) as error:
+    except (ValueError, KeyError, FileNotFoundError, ConnectionError) as error:
         message = error.args[0] if error.args else str(error)
         sys.exit(f"Error: {message}")
 
