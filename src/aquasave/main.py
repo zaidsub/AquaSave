@@ -57,8 +57,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     # --- Readings and reports -----------------------------------------
     simulate = sub.add_parser("simulate", help="generate sensor readings (with injected faults)")
-    simulate.add_argument("--hours", type=int, default=24, help="hours of readings to generate (default 24)")
+    simulate.add_argument("--hours", type=int, default=24,
+                          help="hours of readings to generate (default 24, at least 24 unless --no-faults)")
     simulate.add_argument("--no-faults", action="store_true", help="do not inject a leak or a stuck sensor")
+    simulate.add_argument("--seed", type=int, help="random seed: the same seed gives the same readings and faults")
 
     sub.add_parser("dashboard", help="one row per field: moisture, water/skip, alerts, liters saved")
     sub.add_parser("recommend", help="water or skip, for each field")
@@ -173,11 +175,14 @@ def cmd_delete(data: dict, args: argparse.Namespace) -> None:
 
 def cmd_simulate(data: dict, args: argparse.Namespace) -> None:
     """Generate new readings and add them to the data file."""
-    new_readings = simulator.generate_readings(data, args.hours, faults=not args.no_faults)
+    new_readings, faults = simulator.simulate(data, args.hours, faults=not args.no_faults, seed=args.seed)
     data["readings"].extend(new_readings)
     storage.save(data)
     print(f"Added {len(new_readings)} readings "
           f"({new_readings[0]['timestamp']} to {new_readings[-1]['timestamp']}).")
+    if faults:
+        injected = ", ".join(f"{kind} on {sensor_id}" for kind, sensor_id in faults.items())
+        print(f"Injected faults: {injected}. Run `aquasave alerts` to see them detected.")
 
 
 def cmd_dashboard(data: dict, args: argparse.Namespace) -> None:

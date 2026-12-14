@@ -15,6 +15,8 @@ WATERING_HOUR = 6               # the morning watering
 LITERS_PER_M2_WATERING = 3.0    # what a sensor-based watering uses (the fixed schedule uses 5)
 RAIN_CHANCE = 0.1               # chance of rain in any 3-hour slot
 STUCK_REPEATS = 6               # same as reports.STUCK_WINDOW, so the stuck sensor is detected
+LEAK_HOURS = (0, 3)             # night slots where the injected leak flows (leak window is 22:00-04:59)
+FAULT_MIN_HOURS = 24            # a full day always has a night slot and >= STUCK_REPEATS readings
 
 
 def _start_time(readings: list[dict]) -> datetime:
@@ -35,8 +37,27 @@ def _last_value(readings: list[dict], sensor_id: str, default: float) -> float:
 def generate_readings(data: dict, hours: int = 24, faults: bool = True,
                       seed: int | None = None) -> list[dict]:
     """Return new readings for every sensor over the next `hours` hours."""
+    readings, _ = simulate(data, hours, faults, seed)
+    return readings
+
+
+def simulate(data: dict, hours: int = 24, faults: bool = True,
+             seed: int | None = None) -> tuple[list[dict], dict[str, str]]:
+    """Return new readings and the faults injected into them.
+
+    The faults dict maps the fault kind to the sensor it was injected on,
+    e.g. {"leak": "FM-003", "stuck": "SM-002"}; it is empty with faults off.
+    The same seed always gives the same readings and faults, for repeatable demos.
+
+    With faults on, the run must cover at least FAULT_MIN_HOURS: a shorter run
+    may contain no night slot for the leak and fewer than STUCK_REPEATS readings
+    for the stuck sensor, so the faults would be injected but never detected.
+    """
     if not 1 <= hours <= 24 * 30:
         raise ValueError("hours must be between 1 and 720")
+    if faults and hours < FAULT_MIN_HOURS:
+        raise ValueError(f"with faults on, hours must be at least {FAULT_MIN_HOURS} so the leak "
+                         f"and the stuck sensor can be detected (use --no-faults for shorter runs)")
     if not data["sensors"]:
         raise ValueError("no sensors yet: add a field and a sensor first")
 
@@ -67,7 +88,7 @@ def generate_readings(data: dict, hours: int = 24, faults: bool = True,
                 area = field["area_m2"] if field else 0.0
                 watering = moment.hour == WATERING_HOUR
                 value = round(area * LITERS_PER_M2_WATERING * rng.uniform(0.9, 1.1), 1) if watering else 0.0
-                if sensor_id == leak_id and moment.hour in (0, 3):
+                if sensor_id == leak_id and moment.hour in LEAK_HOURS:
                     value = round(rng.uniform(300, 600), 1)          # fault: water flowing at night
             else:  # soil
                 if moment.hour == WATERING_HOUR:
@@ -84,4 +105,10 @@ def generate_readings(data: dict, hours: int = 24, faults: bool = True,
                 "timestamp": validators.format_timestamp(moment),
                 "value": value,
             })
-    return readings
+
+    injected = {}
+    if leak_id and any(t.hour in LEAK_HOURS for t in times):
+        injected["leak"] = leak_id
+    if stuck_id and steps >= STUCK_REPEATS:
+        injected["stuck"] = stuck_id
+    return readings, injected
