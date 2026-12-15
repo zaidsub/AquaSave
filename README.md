@@ -64,7 +64,7 @@ uv run python -m unittest discover -s tests
 
 | Item | Where |
 |---|---|
-| Unit tests | `tests/` → 38 `unittest` tests for validators, models and reports |
+| Unit tests | `tests/` → 88 `unittest` tests for validators, models, reports, storage, the simulator and end-to-end CLI commands |
 | Messy data cleaning report | `validators.py` → `clean_readings()` returns rows read, fixed, rejected and duplicates removed |
 | `statistics` module | `reports.py` → `recommend()` (mean moisture), `savings()` (mean litres per day) |
 | ASCII chart | `reports.py` → `savings_chart()` |
